@@ -1,0 +1,14 @@
+{
+  "urgent_billing_ticket": {
+    "ticket_id": "TICK-90214",
+    "customer_email": "finance-lead@globalenterprise.org",
+    "subject": "URGENT: Entire production workspace locked after annual renewal",
+    "message": "We paid our annual enterprise renewal invoice two hours ago via wire transfer, but our production workspace has just been downgraded to Free tier. Over 150 team members cannot access critical client pipelines. If this is not restored within one hour we will be forced to cancel our agreement and escalate to our legal counsel immediately."
+  },
+  "routine_feature_inquiry": {
+    "ticket_id": "TICK-90215",
+    "customer_email": "developer@techstart.io",
+    "subject": "Question regarding webhooks retry limits",
+    "message": "Hi team, I am integrating your webhooks into our internal analytics engine. Could you let me know what the exponential backoff interval is when our endpoint returns a 503 error? Thank you!"
+  }
+}
