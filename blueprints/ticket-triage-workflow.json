@@ -1,0 +1,111 @@
+{
+  "name": "Automated Ticket Triage & Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "support-ticket-inbound",
+        "responseMode": "onReceived"
+      },
+      "id": "node-webhook-1",
+      "name": "Webhook Inbound",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "temperature": 0.1,
+        "prompt": "You are an enterprise support triage specialist. Analyze the following ticket body and provide output strictly in valid JSON matching this schema: {\"urgency_score\": integer (1 to 5), \"category\": \"Billing\" | \"Bug\" | \"Security\" | \"General\", \"churn_risk\": boolean, \"summary\": string, \"draft_reply\": string}.\n\nTicket Content:\n{{ $json.body.message }}"
+      },
+      "id": "node-llm-triage-2",
+      "name": "LLM Triage Specialist",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.urgency_score }}",
+              "operation": "largerEqual",
+              "value2": 4
+            }
+          ]
+        }
+      },
+      "id": "node-urgency-switch-3",
+      "name": "Urgency Evaluator",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "channel": "#support-urgent",
+        "text": "*Urgent Ticket Alert (Score: {{ $json.urgency_score }}/5)*\n*Category*: {{ $json.category }}\n*Summary*: {{ $json.summary }}\n*Ticket ID*: {{ $('Webhook Inbound').item.json.body.ticket_id }}"
+      },
+      "id": "node-slack-alert-4",
+      "name": "Post to Urgent Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [900, 200]
+    },
+    {
+      "parameters": {
+        "channel": "#support-log",
+        "text": "Standard ticket logged: {{ $('Webhook Inbound').item.json.body.ticket_id }} - Category: {{ $json.category }}"
+      },
+      "id": "node-slack-standard-5",
+      "name": "Log Standard Ticket",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [900, 420]
+    }
+  ],
+  "connections": {
+    "Webhook Inbound": {
+      "main": [
+        [
+          {
+            "node": "LLM Triage Specialist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Triage Specialist": {
+      "main": [
+        [
+          {
+            "node": "Urgency Evaluator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Urgency Evaluator": {
+      "main": [
+        [
+          {
+            "node": "Post to Urgent Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Standard Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
